@@ -9,6 +9,7 @@
     "input": 4,
     "output": 20,
     "cache_read": 0.2,
-    "cache_write": 8
+    "cache_write": 5,
+    "cache_write_1h": 8
   }
 }
