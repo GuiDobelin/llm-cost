@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from llm_cost import __version__
-from llm_cost.cli import main
+from llm_cost.cli import build_parser, main
 
 
 class FakeMessages:
@@ -70,6 +70,7 @@ def test_models_json_and_provider_filter(capsys, tmp_path):
             "output": 2.0,
             "cache_read": 0.1,
             "cache_write": 1.25,
+            "cache_write_1h": 2.0,
             "long_input_threshold": None,
             "long_input": None,
             "long_output": None,
@@ -256,3 +257,49 @@ def test_exact_reports_api_errors(capsys, tty_stdin):
     code, _, err = run(capsys, "estimate", "hi", "--exact", client=client)
     assert code == 1
     assert "token counting failed: network unreachable" in err
+
+
+def test_estimate_batch_and_one_hour_cache(capsys, tty_stdin):
+    code, out, _ = run(
+        capsys,
+        "estimate",
+        "-m",
+        "claude-opus-5-5",
+        "-i",
+        "1000000",
+        "--cache-write",
+        "1000000",
+        "--cache-ttl",
+        "1h",
+        "--batch",
+        "--json",
+    )
+    assert code == 0
+    data = json.loads(out)
+    assert data["input_cost"] == 2.0
+    assert data["cache_write_cost"] == 4.0
+    assert data["cache_ttl"] == "1h"
+    assert data["batch"] is True
+
+
+def test_estimate_text_mentions_batch_and_ttl(capsys, tty_stdin):
+    code, out, _ = run(capsys, "estimate", "-i", "10", "--cache-write", "5", "--batch")
+    assert code == 0
+    assert "5 (5m TTL)" in out
+    assert "batch API discount applied" in out
+
+
+def test_estimate_rejects_unknown_cache_ttl(capsys, tty_stdin):
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(["estimate", "-i", "1", "--cache-ttl", "2h"])
+
+
+def test_compare_batch_halves_totals(capsys, tty_stdin):
+    _, full, _ = run(capsys, "compare", "-i", "1000", "-o", "100", "--json")
+    _, half, _ = run(capsys, "compare", "-i", "1000", "-o", "100", "--batch", "--json")
+    full_totals = {r["model"]: r["total"] for r in json.loads(full)["results"]}
+    half_data = json.loads(half)
+    assert half_data["batch"] is True
+    for row in half_data["results"]:
+        assert row["batch"] is True
+        assert row["total"] == pytest.approx(full_totals[row["model"]] / 2)
