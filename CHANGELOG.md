@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-19
+
 ### Added
 
 - Batch API discount: `estimate_cost(..., batch=True)` and `--batch` on `estimate` and
@@ -31,3 +33,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `estimate_cost()` with an exact `Decimal` breakdown, and `estimate_tokens()` for offline estimates.
 - Exact token counts for Claude models with `count_tokens_anthropic()` (optional `anthropic` extra).
 - CLI: `llm-cost models`, `llm-cost estimate` and `llm-cost compare`, all with `--json`.
+
+[Unreleased]: https://github.com/GuiDobelin/llm-cost/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/GuiDobelin/llm-cost/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/GuiDobelin/llm-cost/releases/tag/v0.1.0
