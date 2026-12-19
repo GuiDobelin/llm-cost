@@ -150,3 +150,11 @@ def test_example_price_file_matches_bundled_opus_prices():
     assert opus.effective_cache_read == bundled.effective_cache_read
     assert opus.effective_cache_write == bundled.effective_cache_write
     assert opus.effective_cache_write_1h == bundled.effective_cache_write_1h
+
+
+@pytest.mark.parametrize("name", ["", "   "])
+def test_price_file_rejects_blank_model_names(tmp_path, name):
+    path = tmp_path / "p.json"
+    path.write_text(json.dumps({name: {"input": 1, "output": 2}}))
+    with pytest.raises(ValueError, match="blank"):
+        load_prices(path)

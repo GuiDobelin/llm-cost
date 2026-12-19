@@ -303,3 +303,12 @@ def test_compare_batch_halves_totals(capsys, tty_stdin):
     for row in half_data["results"]:
         assert row["batch"] is True
         assert row["total"] == pytest.approx(full_totals[row["model"]] / 2)
+
+
+@pytest.mark.parametrize("text", ["", "  \n"])
+def test_exact_rejects_blank_text_without_calling_the_api(capsys, tty_stdin, text):
+    client = FakeClient()
+    code, _, err = run(capsys, "estimate", text, "--exact", client=client)
+    assert code == 1
+    assert "non-blank text" in err
+    assert client.messages.calls == []

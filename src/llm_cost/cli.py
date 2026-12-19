@@ -174,6 +174,9 @@ def _input_tokens(
     if getattr(args, "exact", False):
         if price is None or price.provider != "anthropic":
             raise CLIError("--exact only supports Anthropic models")
+        if not text.strip():
+            # The API rejects empty or whitespace-only messages, so don't send one.
+            raise CLIError("--exact needs non-blank text to count")
         try:
             return count_tokens_anthropic(text, price.model, client=client), "exact"
         except RuntimeError as exc:
