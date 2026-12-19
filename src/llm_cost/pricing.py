@@ -175,6 +175,8 @@ def load_prices(
         raise ValueError("price file must contain a JSON object mapping model names to prices")
     prices = dict(DEFAULT_PRICES if base is None else base)
     for model, raw in data.items():
+        if not model.strip():
+            raise ValueError(f"model names must not be blank, got {model!r}")
         prices[model] = _parse_entry(model, raw)
     return prices
 
