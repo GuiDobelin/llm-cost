@@ -1,0 +1,4 @@
+{"prompt": "Classify the sentiment of this review as positive, negative or neutral: 'The battery lasts two days, but the screen scratches far too easily.'", "max_output_tokens": 20}
+{"prompt": "Summarize the following support ticket in one sentence for the on-call engineer: Customer reports that CSV exports from the dashboard time out after 30 seconds when the date range is longer than three months. Smaller ranges work. They need the full-year export for an audit on Friday."}
+{"prompt": "Translate to German, keeping the tone informal: 'Thanks for the quick fix, the deploy went through on the first try!'", "max_output_tokens": 80}
+{"prompt": "Extract every company name and amount from this sentence as JSON: 'Acme Corp paid Globex 12,500 EUR in March and Initech 3,200 EUR in April.'", "max_output_tokens": 120}
