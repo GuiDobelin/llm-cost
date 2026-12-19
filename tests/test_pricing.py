@@ -131,3 +131,12 @@ def test_load_prices_rejects_bad_provider(tmp_path, provider):
     path.write_text(json.dumps({"m": {"provider": provider, "input": 1, "output": 2}}))
     with pytest.raises(ValueError, match="provider"):
         load_prices(path)
+
+
+def test_price_file_accepts_one_hour_cache_write(tmp_path):
+    path = tmp_path / "p.json"
+    path.write_text(json.dumps({"x": {"input": 1, "output": 2, "cache_write_1h": "2.5"}}))
+    price = load_prices(path)["x"]
+    assert price.cache_write_1h == Decimal("2.5")
+    assert price.effective_cache_write_1h == Decimal("2.5")
+    assert price.effective_cache_write == Decimal("1.25")
