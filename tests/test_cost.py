@@ -80,3 +80,58 @@ def test_long_tier_cache_rates_with_free_base_input():
     assert cost.long_context is True
     assert cost.cache_read_cost == Decimal("0.1")
     assert cost.cache_write_cost == Decimal("1.25")
+
+
+def test_one_hour_cache_write_costs_twice_the_input_price():
+    five = estimate_cost("claude-opus-5-5", 0, cache_write_tokens=1_000_000)
+    hour = estimate_cost("claude-opus-5-5", 0, cache_write_tokens=1_000_000, cache_ttl="1h")
+    assert five.cache_write_cost == Decimal("5")
+    assert hour.cache_write_cost == Decimal("8")
+    assert hour.cache_ttl == "1h"
+    assert hour.to_dict()["cache_ttl"] == "1h"
+
+
+def test_explicit_one_hour_price_overrides_default():
+    price = ModelPrice("acme", "x", "1", "2", cache_write_1h="3")
+    cost = estimate_cost(price, 0, cache_write_tokens=1_000_000, cache_ttl="1h")
+    assert cost.cache_write_cost == Decimal("3")
+
+
+def test_batch_halves_every_token_type():
+    kw = {"cache_read_tokens": 1_000_000, "cache_write_tokens": 1_000_000}
+    full = estimate_cost("claude-opus-5-5", 1_000_000, 1_000_000, **kw)
+    half = estimate_cost("claude-opus-5-5", 1_000_000, 1_000_000, batch=True, **kw)
+    assert half.input_cost == full.input_cost / 2
+    assert half.output_cost == full.output_cost / 2
+    assert half.cache_read_cost == full.cache_read_cost / 2
+    assert half.cache_write_cost == full.cache_write_cost / 2
+    assert half.total == Decimal("29.2") / 2
+    assert half.batch is True and full.batch is False
+
+
+def test_batch_stacks_with_long_context_and_one_hour_cache():
+    cost = estimate_cost(
+        "claude-haiku-5-5",
+        100_001,
+        1_000_000,
+        cache_write_tokens=1_000_000,
+        cache_ttl="1h",
+        batch=True,
+    )
+    assert cost.long_context is True
+    assert cost.output_cost == Decimal("1.25")  # 2.50 long-tier output, halved
+    assert cost.cache_write_cost == Decimal("0.5")  # 2x the 0.50 long-tier input, halved
+
+
+def test_long_tier_one_hour_write_with_free_base_input():
+    price = ModelPrice(
+        "acme", "x", "0", "1", long_input_threshold=10, long_input="1", long_output="2"
+    )
+    cost = estimate_cost(price, 11, cache_write_tokens=1_000_000, cache_ttl="1h")
+    assert cost.cache_write_cost == Decimal("2")
+
+
+@pytest.mark.parametrize("kwargs", [{"cache_ttl": "2h"}, {"cache_ttl": None}, {"batch": 1}])
+def test_rejects_bad_ttl_and_batch(kwargs):
+    with pytest.raises(ValueError):
+        estimate_cost("claude-opus-5-5", 1, **kwargs)

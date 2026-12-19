@@ -15,9 +15,20 @@ PRICES_SOURCE = "https://www.anthropic.com/pricing#api"
 # Default multipliers on the input price when a model has no explicit cache prices.
 CACHE_READ_MULTIPLIER = Decimal("0.1")
 CACHE_WRITE_MULTIPLIER = Decimal("1.25")  # 5-minute TTL
+CACHE_WRITE_1H_MULTIPLIER = Decimal("2")  # 1-hour TTL
+# Batch APIs bill every token type at half price; the discount stacks with caching.
+BATCH_MULTIPLIER = Decimal("0.5")
 
 
-_DECIMAL_FIELDS = ("input", "output", "cache_read", "cache_write", "long_input", "long_output")
+_DECIMAL_FIELDS = (
+    "input",
+    "output",
+    "cache_read",
+    "cache_write",
+    "cache_write_1h",
+    "long_input",
+    "long_output",
+)
 
 
 def _to_decimal(model: str, name: str, value: object) -> Decimal:
@@ -43,6 +54,9 @@ class ModelPrice:
     input tokens than the threshold, the ``long_*`` prices apply to the whole request.
     Cache prices in that tier are scaled by the same factor as the input price.
 
+    ``cache_write`` is the 5-minute cache write price and ``cache_write_1h`` the 1-hour
+    one; unset cache prices default to 0.1x (read), 1.25x and 2x (writes) the input price.
+
     Numeric fields accept ``int``, ``float``, ``str`` or ``Decimal`` and are stored as
     ``Decimal``.
     """
@@ -56,6 +70,7 @@ class ModelPrice:
     long_input_threshold: int | None = None
     long_input: Decimal | None = None
     long_output: Decimal | None = None
+    cache_write_1h: Decimal | None = None
 
     def __post_init__(self) -> None:
         # Accept ints, floats and numeric strings, but store Decimal so cost math is exact.
@@ -87,6 +102,12 @@ class ModelPrice:
         if self.cache_write is not None:
             return self.cache_write
         return self.input * CACHE_WRITE_MULTIPLIER
+
+    @property
+    def effective_cache_write_1h(self) -> Decimal:
+        if self.cache_write_1h is not None:
+            return self.cache_write_1h
+        return self.input * CACHE_WRITE_1H_MULTIPLIER
 
 
 def _p(provider: str, model: str, input: str, output: str, **kw: str | int) -> ModelPrice:
