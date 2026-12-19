@@ -7,7 +7,7 @@ from typing import Any
 
 from llm_cost import __version__
 from llm_cost.anthropic_tokens import DEFAULT_MODEL, count_tokens_anthropic
-from llm_cost.cost import CostBreakdown, estimate_cost
+from llm_cost.cost import CACHE_TTLS, CostBreakdown, estimate_cost
 from llm_cost.pricing import (
     DEFAULT_PRICES,
     PRICES_AS_OF,
@@ -76,6 +76,11 @@ def _add_input(parser: argparse.ArgumentParser) -> None:
         default=DEFAULT_CHARS_PER_TOKEN,
         help=f"ratio for the offline estimate (default: {DEFAULT_CHARS_PER_TOKEN:g})",
     )
+    parser.add_argument(
+        "--batch",
+        action="store_true",
+        help="apply the batch API discount (50%% off every token type)",
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -100,6 +105,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     estimate.add_argument(
         "--cache-write", type=_non_negative_int, default=0, help="tokens written to the cache"
+    )
+    estimate.add_argument(
+        "--cache-ttl",
+        choices=CACHE_TTLS,
+        default="5m",
+        help="cache lifetime, which sets the cache write price (default: 5m)",
     )
     estimate.add_argument(
         "--exact",
@@ -218,6 +229,7 @@ def _cmd_models(args: argparse.Namespace) -> None:
                 "output": float(p.output),
                 "cache_read": float(p.effective_cache_read),
                 "cache_write": float(p.effective_cache_write),
+                "cache_write_1h": float(p.effective_cache_write_1h),
                 "long_input_threshold": p.long_input_threshold,
                 "long_input": None if p.long_input is None else float(p.long_input),
                 "long_output": None if p.long_output is None else float(p.long_output),
@@ -227,7 +239,15 @@ def _cmd_models(args: argparse.Namespace) -> None:
         print(json.dumps(data, indent=2))
         return
     _print_table(
-        ["provider", "model", "input/1M", "output/1M", "cache read/1M", "cache write/1M"],
+        [
+            "provider",
+            "model",
+            "input/1M",
+            "output/1M",
+            "cache read/1M",
+            "write 5m/1M",
+            "write 1h/1M",
+        ],
         [
             [
                 p.provider,
@@ -236,10 +256,11 @@ def _cmd_models(args: argparse.Namespace) -> None:
                 f"${p.output:,.2f}",
                 f"${p.effective_cache_read:,.3f}",
                 f"${p.effective_cache_write:,.3f}",
+                f"${p.effective_cache_write_1h:,.3f}",
             ]
             for p in rows
         ],
-        right={2, 3, 4, 5},
+        right={2, 3, 4, 5, 6},
     )
     print(f"\n{_prices_note(args.prices)}.")
     for p in rows:
@@ -260,6 +281,8 @@ def _cmd_estimate(args: argparse.Namespace, client: Any = None) -> None:
         args.output_tokens,
         cache_read_tokens=args.cache_read,
         cache_write_tokens=args.cache_write,
+        cache_ttl=args.cache_ttl,
+        batch=args.batch,
     )
     if args.json:
         print(
@@ -282,7 +305,7 @@ def _print_estimate(
     if cost.cache_read_tokens or cost.cache_write_tokens:
         lines += [
             ("cache read", f"{cost.cache_read_tokens:,}"),
-            ("cache write", f"{cost.cache_write_tokens:,}"),
+            ("cache write", f"{cost.cache_write_tokens:,} ({cost.cache_ttl} TTL)"),
         ]
     lines += [("input cost", _usd(cost.input_cost)), ("output cost", _usd(cost.output_cost))]
     if cost.cache_read_tokens or cost.cache_write_tokens:
@@ -294,6 +317,8 @@ def _print_estimate(
     width = max(len(k) for k, _ in lines)
     for key, value in lines:
         print(f"{key.ljust(width)}  {value}")
+    if cost.batch:
+        print("batch API discount applied (50% off)")
     if cost.long_context:
         print(f"long-context pricing applied (prompt > {price.long_input_threshold:,} tokens)")
     print(_prices_note(prices))
@@ -303,12 +328,12 @@ def _cmd_compare(args: argparse.Namespace) -> None:
     rows = _filter(_load_table(args.prices), args.provider)
     tokens, source = _input_tokens(args, None)
     costs = sorted(
-        ((p, estimate_cost(p, tokens, args.output_tokens)) for p in rows),
+        ((p, estimate_cost(p, tokens, args.output_tokens, batch=args.batch)) for p in rows),
         key=lambda pc: (pc[1].total, pc[0].model),
     )
     if args.json:
         data = [c.to_dict() | {"provider": p.provider} for p, c in costs]
-        print(json.dumps({"input_source": source, "results": data}, indent=2))
+        print(json.dumps({"input_source": source, "batch": args.batch, "results": data}, indent=2))
         return
     _print_table(
         ["model", "provider", "input", "output", "total"],
@@ -318,8 +343,9 @@ def _cmd_compare(args: argparse.Namespace) -> None:
         ],
         right={2, 3, 4},
     )
+    batch = " Batch API discount applied (50% off)." if args.batch else ""
     print(
-        f"\n{tokens:,} input tokens ({source}), {args.output_tokens:,} output tokens. "
+        f"\n{tokens:,} input tokens ({source}), {args.output_tokens:,} output tokens.{batch} "
         f"{_prices_note(args.prices)}."
     )
 
