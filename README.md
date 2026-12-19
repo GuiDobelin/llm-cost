@@ -87,6 +87,10 @@ Other commands and flags:
 - `llm-cost models` lists every known model with its input, output and cache prices.
 - `--exact` (on `estimate`) counts tokens with Anthropic's `count_tokens` API instead of
   the offline estimate. It needs the `anthropic` extra and credentials, as the SDK reads them.
+- `--batch` (on `estimate` and `compare`) applies the batch API discount: half price on
+  every token type, stacked with cache and long-context pricing.
+- `--cache-ttl 1h` (on `estimate`) prices cache writes at the 1-hour rate (2x input)
+  instead of the default 5-minute rate (1.25x input).
 - `--json` prints machine-readable output on every command.
 - `--chars-per-token` tunes the offline estimate (default 4, a fair value for English prose).
 
@@ -109,8 +113,9 @@ model            provider         input     output      total
 my-hosted-model  self-hosted  $0.007500  $0.001200  $0.008700
 ```
 
-The optional fields are `cache_read` and `cache_write` (defaults: 0.1x and 1.25x the input
-price), and `long_input_threshold` with `long_input` and `long_output` for tiered pricing.
+The optional fields are `cache_read`, `cache_write` and `cache_write_1h` (defaults: 0.1x,
+1.25x and 2x the input price), and `long_input_threshold` with `long_input` and
+`long_output` for tiered pricing.
 
 ### Python
 
@@ -122,7 +127,8 @@ cost = estimate_cost("claude-opus-5-5", tokens, output_tokens=500)
 print(tokens, cost.total)  # 2800 0.0212
 ```
 
-`estimate_cost` also takes `cache_read_tokens`, `cache_write_tokens` and a `prices` table
+`estimate_cost` also takes `cache_read_tokens`, `cache_write_tokens`, `cache_ttl="1h"`,
+`batch=True` and a `prices` table
 (from `load_prices("prices.json")`). It returns a `CostBreakdown` with per-part costs and
 `.to_dict()`. For an exact count with Claude:
 
@@ -139,7 +145,9 @@ count_tokens_anthropic(open("prompt.txt").read(), model="claude-opus-5-5")
   for budgeting, and use `--exact` (or your provider's usage report) for billing.
 - Prices change. Check the date printed with every estimate, and override with `--prices`
   when needed. Partner platforms (Bedrock, Vertex AI) bill Claude at their own rates.
-- Cache writes use the 5-minute TTL price. Batch discounts aren't modelled yet.
+- Cache writes use the 5-minute TTL price unless you pass `--cache-ttl 1h`. The batch
+  discount is a flat 50%, as on the Anthropic Batch API; check your provider's terms for
+  custom price files. Fast mode and regional pricing aren't modelled.
 
 ## Development
 

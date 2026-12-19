@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Batch API discount: `estimate_cost(..., batch=True)` and `--batch` on `estimate` and
+  `compare` (50% off every token type, stacked with cache and long-context pricing).
+- 1-hour prompt-cache writes: `estimate_cost(..., cache_ttl="1h")`, `--cache-ttl 1h`, the
+  optional `cache_write_1h` price field (default 2x input) and a `write 1h/1M` column in
+  `llm-cost models`.
+
 ## [0.1.0] - 2026-10-28
 
 ### Added
