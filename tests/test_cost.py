@@ -135,3 +135,23 @@ def test_long_tier_one_hour_write_with_free_base_input():
 def test_rejects_bad_ttl_and_batch(kwargs):
     with pytest.raises(ValueError):
         estimate_cost("claude-opus-5-5", 1, **kwargs)
+
+
+def test_long_tier_keeps_explicit_cache_prices_with_free_base_input():
+    price = ModelPrice(
+        "acme",
+        "x",
+        "0",
+        "1",
+        cache_read="0.3",
+        cache_write_1h="5",
+        long_input_threshold=10,
+        long_input="1",
+        long_output="2",
+    )
+    kw = {"cache_read_tokens": 1_000_000, "cache_write_tokens": 1_000_000}
+    hour = estimate_cost(price, 11, cache_ttl="1h", **kw)
+    five = estimate_cost(price, 11, **kw)
+    assert hour.cache_read_cost == Decimal("0.3")
+    assert hour.cache_write_cost == Decimal("5")
+    assert five.cache_write_cost == Decimal("1.25")  # no explicit 5m price: derived

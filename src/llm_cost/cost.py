@@ -107,9 +107,12 @@ def estimate_cost(
             cache_read_rate *= scale
             cache_write_rate *= scale
         else:
-            cache_read_rate = price.long_input * CACHE_READ_MULTIPLIER
-            write_multiplier = CACHE_WRITE_1H_MULTIPLIER if one_hour else CACHE_WRITE_MULTIPLIER
-            cache_write_rate = price.long_input * write_multiplier
+            # Nothing to scale from: keep explicit cache prices, derive the rest from the tier.
+            if price.cache_read is None:
+                cache_read_rate = price.long_input * CACHE_READ_MULTIPLIER
+            if (price.cache_write_1h if one_hour else price.cache_write) is None:
+                write_multiplier = CACHE_WRITE_1H_MULTIPLIER if one_hour else CACHE_WRITE_MULTIPLIER
+                cache_write_rate = price.long_input * write_multiplier
         in_rate, out_rate = price.long_input, price.long_output
 
     if batch:

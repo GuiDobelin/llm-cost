@@ -1,5 +1,6 @@
 import json
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 
@@ -140,3 +141,12 @@ def test_price_file_accepts_one_hour_cache_write(tmp_path):
     assert price.cache_write_1h == Decimal("2.5")
     assert price.effective_cache_write_1h == Decimal("2.5")
     assert price.effective_cache_write == Decimal("1.25")
+
+
+def test_example_price_file_matches_bundled_opus_prices():
+    example = Path(__file__).parent.parent / "examples" / "prices.example.json"
+    opus = load_prices(example)["claude-opus-5-5"]
+    bundled = DEFAULT_PRICES["claude-opus-5-5"]
+    assert opus.effective_cache_read == bundled.effective_cache_read
+    assert opus.effective_cache_write == bundled.effective_cache_write
+    assert opus.effective_cache_write_1h == bundled.effective_cache_write_1h
