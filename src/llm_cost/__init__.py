@@ -11,7 +11,7 @@ from llm_cost.pricing import (
 )
 from llm_cost.tokens import estimate_tokens
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "DEFAULT_PRICES",

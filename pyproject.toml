@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "llm-cost"
-version = "0.1.0"
+version = "0.1.1"
 description = "Estimate LLM token counts and API cost per provider and model, from the CLI or Python"
 readme = "README.md"
 license = "MIT"
