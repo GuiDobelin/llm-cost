@@ -138,6 +138,21 @@ from llm_cost.anthropic_tokens import count_tokens_anthropic
 count_tokens_anthropic(open("prompt.txt").read(), model="claude-opus-5-5")
 ```
 
+### Example: budget a batch job
+
+[`examples/budget_batch_job.py`](examples/budget_batch_job.py) reads a JSONL file of
+prompts and prices the whole job on demand and through a batch API, per model:
+
+```text
+$ python examples/budget_batch_job.py examples/prompts.jsonl
+4 requests, ~173 input / 720 output tokens
+
+model                  on demand       batch
+claude-opus-5-5          $0.0151     $0.0075
+claude-sonnet-5-5        $0.0075     $0.0038
+claude-haiku-5-5         $0.0004     $0.0002
+```
+
 ## Accuracy notes
 
 - The offline estimate is a characters-per-token heuristic. Each provider and model family

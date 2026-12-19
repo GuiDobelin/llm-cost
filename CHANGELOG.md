@@ -13,6 +13,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - 1-hour prompt-cache writes: `estimate_cost(..., cache_ttl="1h")`, `--cache-ttl 1h`, the
   optional `cache_write_1h` price field (default 2x input) and a `write 1h/1M` column in
   `llm-cost models`.
+- `examples/budget_batch_job.py`: price a JSONL file of prompts on demand vs. batch, per model.
+
+### Fixed
+
+- `--exact` no longer sends empty or whitespace-only text to the token counting API (which
+  rejects it); it now fails with a clear error.
+- Price files reject blank model names instead of loading an unusable entry.
 
 ## [0.1.0] - 2026-10-28
 
